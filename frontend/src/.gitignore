@@ -1,0 +1,39 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+frontend/.env
+backend/.env
+
+# Node.js
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Secrets
+*.pem
+*.key
+serviceAccountKey.json
+firebase-service-account.json
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Python logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db

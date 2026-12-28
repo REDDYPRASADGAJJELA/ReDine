@@ -1,0 +1,29 @@
+﻿.env
+.env.*
+!.env.example
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+*.pem
+*.key
+serviceAccountKey.json
+firebase-service-account.json
+*.sqlite
+*.sqlite3
+*.db
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Backend uploads
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Python cache
+**/__pycache__/
+*.py[cod]
