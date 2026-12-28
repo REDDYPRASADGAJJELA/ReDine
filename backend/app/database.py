@@ -1,18 +1,32 @@
+
+import os
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker, declarative_base
 from dotenv import load_dotenv
-import os
 
 load_dotenv()
 
-DATABASE_URL = (
-    f"mysql+pymysql://{os.getenv('DB_USER')}:"
-    f"{os.getenv('DB_PASSWORD')}@"
-    f"{os.getenv('DB_HOST')}:"
-    f"{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
-)
+# Prefer Railway DATABASE_URL; fall back to local MySQL settings.
+database_url = os.getenv("DATABASE_URL")
 
-engine = create_engine(DATABASE_URL)
+if not database_url:
+    database_url = (
+        f"mysql+pymysql://{os.getenv('DB_USER')}:"
+        f"{os.getenv('DB_PASSWORD')}@"
+        f"{os.getenv('DB_HOST')}:"
+        f"{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+    )
+
+# Ensure SQLAlchemy uses the PyMySQL driver.
+url = make_url(database_url)
+if url.drivername == "mysql":
+    url = url.set(drivername="mysql+pymysql")
+
+engine = create_engine(
+    url,
+    pool_pre_ping=True
+)
 
 SessionLocal = sessionmaker(
     autocommit=False,
@@ -23,7 +37,6 @@ SessionLocal = sessionmaker(
 Base = declarative_base()
 
 
-# Dependency to get DB session
 def get_db():
     db = SessionLocal()
     try:
