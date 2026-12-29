@@ -2,21 +2,17 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000",
+  baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000",
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// ==========================================
 // Attach ReDine JWT automatically
-// ==========================================
-
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
 
-    // Ensure headers exist
     config.headers = config.headers || {};
 
     if (token) {
@@ -30,10 +26,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ==========================================
 // Handle Authentication Errors
-// ==========================================
-
 api.interceptors.response.use(
   (response) => response,
   (error) => {

@@ -5,7 +5,7 @@ import axios from "axios";
 
 import ReceiverLayout from "./ReceiverLayout";
 import { RequestContext } from "../../context/RequestContext";
-import LocationMap from "../map/LocationMap";
+import LocationMap from "../Map/LocationMap";
 
 const BACKEND_URL = "http://127.0.0.1:8000";
 
