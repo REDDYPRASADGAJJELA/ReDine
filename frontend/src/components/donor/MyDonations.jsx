@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import DashboardLayout from "../dashboard/DashboardLayout";
+import DashboardLayout from "../dashboard/DashBoardLayout";
 import {
   getMyDonations,
   deleteDonation,

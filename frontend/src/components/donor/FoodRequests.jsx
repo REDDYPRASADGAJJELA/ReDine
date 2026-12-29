@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import DashboardLayout from "../dashboard/DashboardLayout";
+import DashboardLayout from "../dashboard/DashBoardLayout";
 import {
   getDonorRequests,
   approveRequest,

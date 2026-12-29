@@ -1,11 +1,8 @@
-// ===============================
-// DashboardLayout.jsx
-// ===============================
 
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
-export default function DashboardLayout({ children }) {
+export default function DashBoardLayout({ children }) {
   return (
     <div className="flex min-h-screen bg-gray-100">
 

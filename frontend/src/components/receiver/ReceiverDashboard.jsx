@@ -4,7 +4,7 @@ import ReceiverLayout from "./ReceiverLayout";
 import { getAllDonations } from "../../services/donationService";
 import { getMyRequests } from "../../services/requestService";
 import api from "../../services/api";
-import { getToken } from "../../services/authService";
+import { getToken } from "../../services/AuthService";
 
 export default function ReceiverDashboard() {
   const [availableFood, setAvailableFood] = useState(0);

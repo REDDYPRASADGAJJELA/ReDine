@@ -25,7 +25,7 @@ import {
   getUnreadCount,
   markAsRead,
   markAllAsRead,
-} from "../../services/NotificationService";
+} from "../../services/notificationService";
 
 export default function Topbar({
   title = "Welcome Back 👋",
