@@ -1,10 +1,8 @@
 
 import { createContext, useEffect, useState } from "react";
-import axios from "axios";
+import api from "../services/api";
 
 export const RequestContext = createContext();
-
-const API = "http://127.0.0.1:8000";
 
 export function RequestProvider({ children }) {
   const [requests, setRequests] = useState([]);
@@ -60,10 +58,7 @@ export function RequestProvider({ children }) {
     }
 
     try {
-      const res = await axios.get(
-        `${API}${endpoint}`,
-        axiosConfig()
-      );
+      const res = await api.get(endpoint, axiosConfig());
 
       setRequests(res.data);
     } catch (err) {
@@ -84,8 +79,8 @@ export function RequestProvider({ children }) {
 
   const addRequest = async (donationId) => {
     try {
-      await axios.post(
-        `${API}/requests/`,
+      await api.post(
+        "/requests/",
         {
           donation_id: donationId,
         },
@@ -113,8 +108,8 @@ export function RequestProvider({ children }) {
 
   const approveRequest = async (requestId) => {
     try {
-      await axios.put(
-        `${API}/requests/${requestId}/approve`,
+      await api.put(
+        `/requests/${requestId}/approve`,
         {},
         axiosConfig()
       );
@@ -136,8 +131,8 @@ export function RequestProvider({ children }) {
 
   const rejectRequest = async (requestId) => {
     try {
-      await axios.put(
-        `${API}/requests/${requestId}/reject`,
+      await api.put(
+        `/requests/${requestId}/reject`,
         {},
         axiosConfig()
       );

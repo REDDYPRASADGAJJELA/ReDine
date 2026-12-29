@@ -7,21 +7,33 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Prefer Railway DATABASE_URL; fall back to local MySQL settings.
 database_url = os.getenv("DATABASE_URL")
 
-if not database_url:
-    database_url = (
-        f"mysql+pymysql://{os.getenv('DB_USER')}:"
-        f"{os.getenv('DB_PASSWORD')}@"
-        f"{os.getenv('DB_HOST')}:"
-        f"{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
-    )
+if database_url:
+    url = make_url(database_url)
 
-# Ensure SQLAlchemy uses the PyMySQL driver.
-url = make_url(database_url)
-if url.drivername == "mysql":
-    url = url.set(drivername="mysql+pymysql")
+    if url.drivername == "mysql":
+        url = url.set(drivername="mysql+pymysql")
+else:
+    db_user = os.getenv("MYSQLUSER") or os.getenv("DB_USER")
+    db_password = os.getenv("MYSQLPASSWORD") or os.getenv("DB_PASSWORD")
+    db_host = os.getenv("MYSQLHOST") or os.getenv("DB_HOST")
+    db_port = os.getenv("MYSQLPORT") or os.getenv("DB_PORT") or "3306"
+    db_name = os.getenv("MYSQLDATABASE") or os.getenv("DB_NAME")
+
+    if not all([db_user, db_password, db_host, db_name]):
+        raise RuntimeError("Database environment variables are missing.")
+
+    from sqlalchemy.engine import URL
+
+    url = URL.create(
+        drivername="mysql+pymysql",
+        username=db_user,
+        password=db_password,
+        host=db_host,
+        port=int(db_port),
+        database=db_name
+    )
 
 engine = create_engine(
     url,

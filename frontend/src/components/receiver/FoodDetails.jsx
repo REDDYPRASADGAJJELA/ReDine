@@ -1,13 +1,13 @@
 
 import { useEffect, useState, useContext } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../../services/api";
 
 import ReceiverLayout from "./ReceiverLayout";
 import { RequestContext } from "../../context/RequestContext";
 import LocationMap from "../Map/LocationMap";
 
-const BACKEND_URL = "http://127.0.0.1:8000";
+const BACKEND_URL = api.defaults.baseURL;
 
 const formatDateTime = (dateTime) => {
   if (!dateTime) return "Not Provided";
@@ -76,9 +76,7 @@ export default function FoodDetails() {
       setErrorMessage("");
 
       try {
-        const response = await axios.get(
-          `${BACKEND_URL}/donations/${id}`
-        );
+        const response = await api.get(`/donations/${id}`);
 
         if (!cancelled) {
           setDonation(response.data);
@@ -142,8 +140,6 @@ export default function FoodDetails() {
     );
   }
 
-  // The API may expose donor details as an object or as
-  // individual donor fields, depending on its response schema.
   const donor = donation.donor || donation.donor_details || {};
 
   const donorName =
@@ -210,7 +206,6 @@ export default function FoodDetails() {
     <ReceiverLayout>
       <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl">
 
-        {/* Food Image */}
         <div className="flex h-48 w-full items-center justify-center bg-gray-50 sm:h-56">
           <img
             src={imageUrl}
@@ -231,7 +226,6 @@ export default function FoodDetails() {
 
           <div className="grid gap-8 text-sm sm:grid-cols-2">
 
-            {/* Food Information */}
             <section>
               <h2 className="mb-4 text-lg font-bold text-gray-800">
                 Food Information
@@ -268,7 +262,6 @@ export default function FoodDetails() {
               </p>
             </section>
 
-            {/* Pickup Information */}
             <section>
               <h2 className="mb-4 text-lg font-bold text-gray-800">
                 Pickup Information
@@ -288,7 +281,6 @@ export default function FoodDetails() {
             </section>
           </div>
 
-          {/* Donor Contact Details */}
           <section className="mt-8 rounded-xl border border-green-200 bg-green-50 p-5 sm:p-6">
             <h2 className="mb-5 text-xl font-bold text-green-800">
               👤 Donor Details
@@ -356,7 +348,6 @@ export default function FoodDetails() {
               )}
           </section>
 
-          {/* Pickup Location */}
           {hasCoordinates && (
             <section className="mt-8">
               <h2 className="mb-4 text-xl font-bold text-gray-800">
@@ -370,7 +361,6 @@ export default function FoodDetails() {
             </section>
           )}
 
-          {/* Action Buttons */}
           <div className="mt-8 flex flex-wrap gap-4">
             <button
               onClick={handleRequestFood}

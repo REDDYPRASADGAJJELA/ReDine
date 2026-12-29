@@ -7,6 +7,9 @@ import {
   deleteDonation,
 } from "../../services/donationService";
 import DonationModal from "./DonationModal";
+import api from "../../services/api";
+
+const BACKEND_URL = api.defaults.baseURL;
 
 export default function MyDonations() {
   const [donations, setDonations] = useState([]);
@@ -48,11 +51,9 @@ export default function MyDonations() {
       });
 
       setDonations(sortedDonations);
-
     } catch (error) {
       console.error(error);
       alert("Failed to load donations.");
-
     } finally {
       setLoading(false);
     }
@@ -73,7 +74,6 @@ export default function MyDonations() {
       );
 
       alert("Donation deleted successfully!");
-
     } catch (error) {
       console.error(error);
 
@@ -139,17 +139,19 @@ export default function MyDonations() {
                 const isExpired =
                   donation.status?.toLowerCase() === "expired";
 
+                const imageUrl = donation.image
+                  ? donation.image.startsWith("http")
+                    ? donation.image
+                    : `${BACKEND_URL}${donation.image}`
+                  : "https://via.placeholder.com/600x300?text=No+Image";
+
                 return (
                   <div
                     key={donation.id}
                     className="bg-white rounded-2xl shadow hover:shadow-xl transition duration-300 border overflow-hidden"
                   >
                     <img
-                      src={
-                        donation.image
-                          ? `http://127.0.0.1:8000${donation.image}`
-                          : "https://via.placeholder.com/600x300?text=No+Image"
-                      }
+                      src={imageUrl}
                       alt={donation.food_name}
                       className="w-full h-56 object-cover"
                     />

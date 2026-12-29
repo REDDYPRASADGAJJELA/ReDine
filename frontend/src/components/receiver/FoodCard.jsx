@@ -1,8 +1,9 @@
 
 import { Link } from "react-router-dom";
 import { requestFood } from "../../services/requestService";
+import api from "../../services/api";
 
-const BACKEND_URL = "http://127.0.0.1:8000";
+const BACKEND_URL = api.defaults.baseURL;
 
 export default function FoodCard({ donation }) {
   const getRemainingMinutes = () => {
@@ -60,7 +61,6 @@ export default function FoodCard({ donation }) {
     }
   };
 
-  // Build image URL
   const imageUrl = donation.image
     ? donation.image.startsWith("http")
       ? donation.image
@@ -102,7 +102,6 @@ export default function FoodCard({ donation }) {
           <strong>Status:</strong> {donation.status}
         </p>
 
-        {/* Expiry Information */}
         <div className="mt-3">
 
           {isExpired ? (

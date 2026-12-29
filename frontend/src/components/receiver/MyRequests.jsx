@@ -2,8 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import ReceiverLayout from "./ReceiverLayout";
 import { getMyRequests } from "../../services/requestService";
+import api from "../../services/api";
 
-const BACKEND_URL = "http://127.0.0.1:8000";
+const BACKEND_URL = api.defaults.baseURL;
 const REDINE_LOGO = `${import.meta.env.BASE_URL}redine-logo.webp`;
 
 const formatDateTime = (dateTime) => {
@@ -83,7 +84,6 @@ export default function MyRequests() {
     if (!printingRequest) return;
 
     const printTimer = window.setTimeout(async () => {
-      // Wait for the public logo asset before opening the print dialog.
       const logoPreload = new Image();
       logoPreload.src = REDINE_LOGO;
 
@@ -96,6 +96,7 @@ export default function MyRequests() {
 
       window.print();
     }, 300);
+
     const handleAfterPrint = () => setPrintingRequest(null);
 
     window.addEventListener("afterprint", handleAfterPrint);
@@ -118,7 +119,6 @@ export default function MyRequests() {
     }
   };
 
-  // Latest requests first
   const sortedRequests = useMemo(() => {
     return [...requests].sort((a, b) => {
       const dateA = new Date(a.requested_at || 0).getTime();
@@ -131,7 +131,6 @@ export default function MyRequests() {
     });
   }, [requests]);
 
-  // Filter requests
   const filteredRequests = useMemo(() => {
     if (activeFilter === "all") return sortedRequests;
 
@@ -166,7 +165,6 @@ export default function MyRequests() {
     <ReceiverLayout>
       <div className="w-full max-w-7xl mx-auto pb-6">
 
-        {/* Filters */}
         <div className="mb-5">
           <div className="flex justify-between items-center mb-2 gap-2">
             <h2 className="text-xl font-bold text-gray-900">
@@ -202,7 +200,6 @@ export default function MyRequests() {
           </div>
         </div>
 
-        {/* Request cards */}
         {filteredRequests.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-xl p-8 text-center">
             <div className="text-4xl mb-3">🍽️</div>
@@ -245,10 +242,8 @@ export default function MyRequests() {
                 >
                   <div className="p-4 sm:p-5">
 
-                    {/* Food information */}
                     <div className="flex flex-col sm:flex-row sm:items-start gap-4">
 
-                      {/* Food image */}
                       <div className="w-full sm:w-36 h-32 shrink-0 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden">
                         <img
                           src={imageUrl}
@@ -257,7 +252,6 @@ export default function MyRequests() {
                         />
                       </div>
 
-                      {/* Food name and status */}
                       <div className="flex-1 min-w-0">
 
                         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
@@ -274,7 +268,7 @@ export default function MyRequests() {
                           </div>
 
                           <span
-                            className={`inline-flex self-start items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold shrink-0 whitespace-nowrap ${status.badge}`} 
+                            className={`inline-flex self-start items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold shrink-0 whitespace-nowrap ${status.badge}`}
                           >
                             <span className={`w-2 h-2 rounded-full ${status.dot}`} />
                             {request.status}
@@ -291,10 +285,9 @@ export default function MyRequests() {
                       </div>
                     </div>
 
-                    {/* Request and donor details */}
                     <div className="border-t border-gray-200 mt-4 pt-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-                        {/* Food collection details */}
+
                         <section className="min-w-0">
                           <h4 className="text-base font-bold text-gray-900 mb-4">
                             Food Collection Details
@@ -327,7 +320,6 @@ export default function MyRequests() {
                           </div>
                         </section>
 
-                        {/* Donor contact details */}
                         <section className="min-w-0 md:border-l md:border-gray-200 md:pl-7">
                           <h4 className="text-base font-bold text-gray-900 mb-4">
                             Donor Contact Details
@@ -362,7 +354,6 @@ export default function MyRequests() {
                       </div>
                     </div>
 
-                    {/* Status message */}
                     <div className="border-t border-gray-200 mt-4 pt-4">
                       <div className="flex items-start gap-3">
                         <span

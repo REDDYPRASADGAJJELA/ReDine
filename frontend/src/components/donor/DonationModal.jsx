@@ -1,6 +1,9 @@
 
 import { useEffect, useState } from "react";
 import LocationMap from "../Map/LocationMap";
+import api from "../../services/api";
+
+const BACKEND_URL = api.defaults.baseURL;
 
 export default function DonationModal({
   donation,
@@ -63,11 +66,16 @@ export default function DonationModal({
 
   const isAvailable = donation.status === "Available";
 
+  const imageUrl = donation.image
+    ? donation.image.startsWith("http")
+      ? donation.image
+      : `${BACKEND_URL}${donation.image}`
+    : "https://via.placeholder.com/600x300?text=No+Image";
+
   return (
     <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
       <div className="bg-white rounded-2xl shadow-xl w-11/12 max-w-3xl max-h-[90vh] overflow-y-auto p-6">
 
-        {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-3xl font-bold text-green-700">
             Donation Details
@@ -81,14 +89,9 @@ export default function DonationModal({
           </button>
         </div>
 
-        {/* Image */}
         {donation.image ? (
           <img
-            src={
-              donation.image
-                ? `http://127.0.0.1:8000${donation.image}`
-                : "https://via.placeholder.com/600x300?text=No+Image"
-            }
+            src={imageUrl}
             alt={donation.food_name}
             className="w-full h-48 object-cover rounded-xl mb-6"
           />
@@ -98,7 +101,6 @@ export default function DonationModal({
           </div>
         )}
 
-        {/* Details */}
         <div className="grid md:grid-cols-2 gap-6">
 
           <div>
@@ -136,13 +138,11 @@ export default function DonationModal({
 
         </div>
 
-        {/* Address */}
         <div className="mt-6">
           <strong>Pickup Address</strong>
           <p>{donation.address}</p>
         </div>
 
-        {/* Map */}
         {donation.location &&
           donation.location.latitude &&
           donation.location.longitude && (

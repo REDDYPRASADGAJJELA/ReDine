@@ -1,6 +1,5 @@
-import axios from "axios";
 
-const API = "http://127.0.0.1:8000";
+import api from "./api";
 
 const getToken = () => localStorage.getItem("token");
 
@@ -11,8 +10,8 @@ const authHeader = () => ({
 });
 
 export const getNotifications = async () => {
-  const res = await axios.get(
-    `${API}/notifications/`,
+  const res = await api.get(
+    "/notifications/",
     authHeader()
   );
 
@@ -20,8 +19,8 @@ export const getNotifications = async () => {
 };
 
 export const getUnreadCount = async () => {
-  const res = await axios.get(
-    `${API}/notifications/unread-count`,
+  const res = await api.get(
+    "/notifications/unread-count",
     authHeader()
   );
 
@@ -29,16 +28,16 @@ export const getUnreadCount = async () => {
 };
 
 export const markAsRead = async (id) => {
-  await axios.put(
-    `${API}/notifications/${id}/read`,
+  await api.put(
+    `/notifications/${id}/read`,
     {},
     authHeader()
   );
 };
 
 export const markAllAsRead = async () => {
-  await axios.put(
-    `${API}/notifications/read-all`,
+  await api.put(
+    "/notifications/read-all",
     {},
     authHeader()
   );
