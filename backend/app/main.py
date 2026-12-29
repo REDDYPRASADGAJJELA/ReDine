@@ -71,9 +71,6 @@ async def expiry_scheduler():
         await asyncio.sleep(EXPIRY_CHECK_INTERVAL)
 
 
-# =====================================
-# FastAPI Lifespan
-# =====================================
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -169,6 +166,7 @@ origins = [
 
     # Mobile testing through laptop Wi-Fi IP
     "http://YOUR-LAPTOP-IP:5173",
+    "https://redine-food-donation.netlify.app",
 ]
 
 
