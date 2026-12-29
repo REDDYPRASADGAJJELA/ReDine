@@ -6,10 +6,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import {
-  registerUser,
-  firebaseRegister,
-} from "../services/authService";
+import { registerUser, firebaseRegister } from "../services/AuthService";
 
 import registerVideo from "../assets/videos/redine-food-sharing.mp4";
 import redineLogo from "../assets/images/logo.redine.png";

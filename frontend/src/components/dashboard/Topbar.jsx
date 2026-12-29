@@ -18,14 +18,14 @@ import {
   getProfile,
   updateProfile,
   logoutUser,
-} from "../../services/authService";
+} from "../../services/AuthService";
 
 import {
   getNotifications,
   getUnreadCount,
   markAsRead,
   markAllAsRead,
-} from "../../services/notificationService";
+} from "../../services/NotificationService";
 
 export default function Topbar({
   title = "Welcome Back 👋",
