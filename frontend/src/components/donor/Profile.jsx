@@ -12,7 +12,7 @@ import {
 import {
   getProfile,
   updateProfile,
-} from "../../services/authService";
+} from "../../services/AuthService";
 
 export default function Profile() {
   const [user, setUser] = useState(null);

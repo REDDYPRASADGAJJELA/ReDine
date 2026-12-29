@@ -15,15 +15,7 @@ export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // ==========================================
-  // Google Social Registration Information
-  // ==========================================
-
   const [socialData, setSocialData] = useState(null);
-
-  // ==========================================
-  // Detect Google Registration
-  // ==========================================
 
   const socialLogin =
     location.state?.socialLogin === true ||
@@ -55,16 +47,8 @@ export default function Register() {
 
   const [loading, setLoading] = useState(false);
 
-  // ==========================================
-  // Load Google Registration Information
-  // ==========================================
 
   useEffect(() => {
-
-    // ----------------------------------------
-    // Priority 1:
-    // Read from React Router state
-    // ----------------------------------------
 
     if (
       location.state?.socialLogin === true &&

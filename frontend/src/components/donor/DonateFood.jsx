@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import DashboardLayout from "../dashboard/DashboardLayout";
+import DashboardLayout from "../dashboard/DashBoardLayout";
 import {
   addDonation,
   uploadImage,
 } from "../../services/donationService";
-import LocationMap from "../map/LocationMap";
+import LocationMap from "../Map/LocationMap";
 
 const getLocalDateTimeValue = () => {
   const now = new Date();

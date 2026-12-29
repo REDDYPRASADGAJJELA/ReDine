@@ -1,5 +1,5 @@
 import api from "./api";
-import { getToken } from "./authService";
+import { getToken } from "./AuthService";
 
 const authHeader = () => ({
   headers: {

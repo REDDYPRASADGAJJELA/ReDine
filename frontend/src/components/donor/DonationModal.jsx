@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import LocationMap from "../map/LocationMap";
+import LocationMap from "../Map/LocationMap";
 
 export default function DonationModal({
   donation,
