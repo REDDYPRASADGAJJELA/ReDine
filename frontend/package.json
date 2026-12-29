@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "-": "^0.0.1-security.1",
     "@tailwindcss/vite": "^4.3.2",
     "axios": "^1.18.1",
     "firebase": "^12.18.0",
