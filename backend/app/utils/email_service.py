@@ -22,12 +22,6 @@ def send_email(
     subject: str,
     body: str
 ) -> bool:
-    """
-    Send transactional email using Resend HTTPS API.
-
-    Returns True when Resend accepts the email.
-    Returns False when configuration or delivery fails.
-    """
 
     if not RESEND_API_KEY:
         logger.error("Resend API key is missing.")
@@ -53,14 +47,18 @@ def send_email(
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {RESEND_API_KEY}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "ReDine/1.0"
         },
         method="POST"
     )
 
     try:
         with urlopen(request, timeout=20) as response:
-            result = json.loads(response.read().decode("utf-8"))
+            result = json.loads(
+                response.read().decode("utf-8")
+            )
 
             logger.info(
                 "Email accepted by Resend. Email ID: %s",
@@ -70,7 +68,10 @@ def send_email(
             return True
 
     except HTTPError as error:
-        error_body = error.read().decode("utf-8", errors="replace")
+        error_body = error.read().decode(
+            "utf-8",
+            errors="replace"
+        )
 
         logger.error(
             "Resend API returned HTTP %s: %s",
@@ -82,8 +83,7 @@ def send_email(
 
     except (URLError, TimeoutError, OSError):
         logger.exception(
-            "Unable to connect to Resend while sending email to %s",
-            recipient_email
+            "Unable to connect to Resend while sending email."
         )
 
         return False
