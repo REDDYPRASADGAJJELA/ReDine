@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -871,14 +872,13 @@ def my_donations(
     db: Session = Depends(get_db)
 ):
 
-    # Update expiry states before retrieving records
-    refresh_expiry_states(db)
-
     # Keep expired donations in donor records for history
     donations = db.query(
         Donation
     ).filter(
         Donation.donor_id == current_user.id
+    ).order_by(
+        Donation.id.desc()
     ).all()
 
     return donations
@@ -896,14 +896,13 @@ def get_all_donations(
     db: Session = Depends(get_db)
 ):
 
-    # Update expired records first
-    refresh_expiry_states(db)
-
     # Only return active, available donations
     donations = db.query(
         Donation
     ).filter(
         Donation.status == "Available"
+    ).order_by(
+        Donation.id.desc()
     ).all()
 
     return donations
@@ -921,9 +920,6 @@ def get_donation_by_id(
     donation_id: int,
     db: Session = Depends(get_db)
 ):
-
-    # Refresh expiry status first
-    refresh_expiry_states(db)
 
     donation = db.query(
         Donation
