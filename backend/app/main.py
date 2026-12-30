@@ -167,6 +167,7 @@ origins = [
     # Mobile testing through laptop Wi-Fi IP
     "http://YOUR-LAPTOP-IP:5173",
     "https://redine-food-donation.netlify.app",
+    "https://re-dine.vercel.app",
 ]
 
 
