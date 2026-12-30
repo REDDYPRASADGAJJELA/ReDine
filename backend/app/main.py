@@ -1,6 +1,7 @@
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager, suppress
 
 print("===== ReDine Backend Started =====")
@@ -28,6 +29,13 @@ logger = logging.getLogger("redine.expiry")
 
 
 # =====================================
+# Upload Configuration
+# =====================================
+UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "/app/uploads")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+
+# =====================================
 # Create Database Tables
 # =====================================
 Base.metadata.create_all(bind=engine)
@@ -43,7 +51,6 @@ def run_expiry_check():
     """
     Create a database session and update expired donations.
     """
-
     db = SessionLocal()
 
     try:
@@ -62,12 +69,10 @@ async def expiry_scheduler():
     """
     Periodically check donation expiry in the background.
     """
-
     logger.info("ReDine expiry scheduler started.")
 
     while True:
         await asyncio.to_thread(run_expiry_check)
-
         await asyncio.sleep(EXPIRY_CHECK_INTERVAL)
 
 
@@ -106,7 +111,7 @@ fastapi_app = FastAPI(
 # =====================================
 fastapi_app.mount(
     "/uploads",
-    StaticFiles(directory="uploads"),
+    StaticFiles(directory=UPLOAD_FOLDER),
     name="uploads",
 )
 
@@ -120,8 +125,6 @@ fastapi_app.include_router(requests.router)
 fastapi_app.include_router(upload.router)
 fastapi_app.include_router(users.router)
 fastapi_app.include_router(notifications.router)
-
-# Smart Matching Router
 fastapi_app.include_router(recommendations.router)
 
 
@@ -157,15 +160,14 @@ def test_database():
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-
     "http://localhost:5174",
     "http://127.0.0.1:5174",
-
     "http://localhost:5175",
     "http://127.0.0.1:5175",
 
     # Mobile testing through laptop Wi-Fi IP
     "http://YOUR-LAPTOP-IP:5173",
+
     "https://redine-food-donation.netlify.app",
     "https://re-dine.vercel.app",
 ]
