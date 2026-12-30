@@ -12,13 +12,18 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.database import engine, Base, SessionLocal
-from app.routers import notifications
-from app.routers import auth
-from app.routers import donations
-from app.routers import requests
-from app.routers import upload
-from app.routers import users
-from app.routers import recommendations
+from app.models import Location
+
+from app.routers import (
+    notifications,
+    auth,
+    donations,
+    requests,
+    upload,
+    users,
+    recommendations,
+    locations,
+)
 
 
 # =====================================
@@ -48,9 +53,7 @@ EXPIRY_CHECK_INTERVAL = 45
 
 
 def run_expiry_check():
-    """
-    Create a database session and update expired donations.
-    """
+    """Create a database session and update expired donations."""
     db = SessionLocal()
 
     try:
@@ -66,9 +69,7 @@ def run_expiry_check():
 
 
 async def expiry_scheduler():
-    """
-    Periodically check donation expiry in the background.
-    """
+    """Periodically check donation expiry in the background."""
     logger.info("ReDine expiry scheduler started.")
 
     while True:
@@ -78,7 +79,6 @@ async def expiry_scheduler():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
     scheduler_task = asyncio.create_task(expiry_scheduler())
 
     logger.info("ReDine background services initialized.")
@@ -126,6 +126,7 @@ fastapi_app.include_router(upload.router)
 fastapi_app.include_router(users.router)
 fastapi_app.include_router(notifications.router)
 fastapi_app.include_router(recommendations.router)
+fastapi_app.include_router(locations.router)
 
 
 # =====================================
@@ -168,6 +169,7 @@ origins = [
     # Mobile testing through laptop Wi-Fi IP
     "http://YOUR-LAPTOP-IP:5173",
 
+    # Production Frontend
     "https://redine-food-donation.netlify.app",
     "https://re-dine.vercel.app",
 ]
