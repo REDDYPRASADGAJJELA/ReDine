@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import DashboardLayout from "../dashboard/DashBoardLayout";
 import {
   addDonation,
   uploadImage,
 } from "../../services/donationService";
+import api from "../../services/api";
 import LocationMap from "../Map/LocationMap";
 
 const getLocalDateTimeValue = () => {
@@ -60,7 +62,35 @@ export default function DonateFood() {
     () => savedDraft?.locationSource ?? null
   );
 
+  const [addressSuggestions, setAddressSuggestions] = useState([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [showAddressSuggestions, setShowAddressSuggestions] =
+    useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState("");
+
+  const fileInputRef = useRef(null);
+
+  // Prevent the draft effect from writing stale values after a successful reset.
+  const skipNextDraftSaveRef = useRef(false);
+
+  // ===============================
+  // Automatic Draft Saving
+  // ===============================
   useEffect(() => {
+    if (submitting) return;
+
+    if (skipNextDraftSaveRef.current) {
+      skipNextDraftSaveRef.current = false;
+      try {
+        localStorage.removeItem(DONATION_DRAFT_KEY);
+      } catch (error) {
+        console.error("Could not clear donation draft:", error);
+      }
+      return;
+    }
+
     const hasFormValues = Object.values(formData).some(
       (value) => String(value ?? "").trim() !== ""
     );
@@ -85,15 +115,11 @@ export default function DonateFood() {
     } catch (error) {
       console.error("Could not save donation draft:", error);
     }
-  }, [formData, location, locationSource]);
+  }, [formData, location, locationSource, submitting]);
 
-  const [addressSuggestions, setAddressSuggestions] = useState([]);
-  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
-  const [showAddressSuggestions, setShowAddressSuggestions] =
-    useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState("");
-
+  // ===============================
+  // Address Suggestions (MySQL API)
+  // ===============================
   useEffect(() => {
     const query = formData.address.trim();
 
@@ -108,91 +134,48 @@ export default function DonateFood() {
 
     const timeoutId = setTimeout(async () => {
       setSuggestionsLoading(true);
+      setAddressSuggestions([]);
+      setShowAddressSuggestions(true);
 
       try {
-        const url =
-          "https://photon.komoot.io/api/" +
-          `?q=${encodeURIComponent(query)}` +
-          "&limit=6&lang=en";
-
-        const response = await fetch(url, {
-          signal: controller.signal,
-          headers: {
-            Accept: "application/json",
+        const response = await api.get("/locations/search", {
+          params: {
+            q: query,
+            limit: 8,
           },
+          signal: controller.signal,
         });
 
-        if (!response.ok) {
-          throw new Error("Address suggestions are unavailable.");
-        }
+        const suggestions = (response.data.results || [])
+          .filter((item) => {
+            const latitude = Number(item.latitude);
+            const longitude = Number(item.longitude);
 
-        const data = await response.json();
-
-        const suggestions = (data.features || [])
-          .map((feature) => {
-            const properties = feature.properties || {};
-            const coordinates = feature.geometry?.coordinates;
-
-            if (
-              !Array.isArray(coordinates) ||
-              coordinates.length < 2
-            ) {
-              return null;
-            }
-
-            const longitude = Number(coordinates[0]);
-            const latitude = Number(coordinates[1]);
-
-            if (
-              !Number.isFinite(latitude) ||
-              !Number.isFinite(longitude) ||
-              latitude < -90 ||
-              latitude > 90 ||
-              longitude < -180 ||
-              longitude > 180
-            ) {
-              return null;
-            }
-
-            const label =
-              properties.label ||
-              [
-                properties.name,
-                properties.street,
-                properties.city ||
-                  properties.town ||
-                  properties.village,
-                properties.state,
-                properties.country,
-              ]
-                .filter(Boolean)
-                .filter(
-                  (value, index, values) =>
-                    values.indexOf(value) === index
-                )
-                .join(", ");
-
-            if (!label) {
-              return null;
-            }
-
-            return {
-              label,
-              latitude,
-              longitude,
-            };
+            return (
+              Number.isFinite(latitude) &&
+              Number.isFinite(longitude) &&
+              latitude >= -90 &&
+              latitude <= 90 &&
+              longitude >= -180 &&
+              longitude <= 180 &&
+              item.label
+            );
           })
-          .filter(Boolean);
+          .map((item) => ({
+            label: item.label,
+            latitude: Number(item.latitude),
+            longitude: Number(item.longitude),
+          }));
 
         if (!controller.signal.aborted) {
           setAddressSuggestions(suggestions);
           setShowAddressSuggestions(true);
         }
       } catch (error) {
-        if (error.name !== "AbortError") {
-          console.error("Address Suggestion Error:", error);
+        if (!controller.signal.aborted) {
+          console.error("Location Search Error:", error);
           setAddressSuggestions([]);
-          setShowAddressSuggestions(false);
+          setShowAddressSuggestions(true);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -207,6 +190,9 @@ export default function DonateFood() {
     };
   }, [formData.address, locationSource]);
 
+  // ===============================
+  // Select Address Suggestion
+  // ===============================
   const handleAddressSuggestionSelect = (suggestion) => {
     setFormData((prev) => ({
       ...prev,
@@ -224,6 +210,9 @@ export default function DonateFood() {
     setShowMap(false);
   };
 
+  // ===============================
+  // Handle Input Change
+  // ===============================
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -241,8 +230,13 @@ export default function DonateFood() {
       setLocationSource(value.trim() ? "manual" : null);
       setShowMap(false);
     }
+
+    setSubmitMessage("");
   };
 
+  // ===============================
+  // Handle Image
+  // ===============================
   const handleImageChange = (e) => {
     const file = e.target.files[0];
 
@@ -252,6 +246,9 @@ export default function DonateFood() {
     }
   };
 
+  // ===============================
+  // Reverse Geocode GPS Location
+  // ===============================
   const getAddressFromCoordinates = async (
     latitude,
     longitude
@@ -286,6 +283,9 @@ export default function DonateFood() {
     return data.display_name;
   };
 
+  // ===============================
+  // Get Current Location
+  // ===============================
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
       alert(
@@ -334,10 +334,7 @@ export default function DonateFood() {
 
           setLocationSource("current");
         } catch (error) {
-          console.error(
-            "Reverse Geocoding Error:",
-            error
-          );
+          console.error("Reverse Geocoding Error:", error);
 
           setLocationSource("current");
 
@@ -379,6 +376,9 @@ export default function DonateFood() {
     );
   };
 
+  // ===============================
+  // Toggle Map
+  // ===============================
   const toggleMap = () => {
     if (
       location.latitude === null ||
@@ -394,75 +394,119 @@ export default function DonateFood() {
     setShowMap((prev) => !prev);
   };
 
-  
-const handleSubmit = async (e) => {
-  console.log("STEP 1: Submit handler started");
+  // ===============================
+  // Reset Donation Form
+  // ===============================
+  const resetDonationForm = () => {
+    // Clear the saved draft before updating the form state.
+    skipNextDraftSaveRef.current = true;
 
-  e.preventDefault();
-
-  if (submitting) return;
-
-  setSubmitMessage("");
-
-  console.log("STEP 2: Validation passed");
-
-  if (!formData.address.trim()) {
-    alert("Please enter the pickup address.");
-    return;
-  }
-
-  if (!formData.cookedTime || !formData.expiryTime) {
-    alert("Please select both preparation and expiry times.");
-    return;
-  }
-
-  if (formData.expiryTime <= formData.cookedTime) {
-    alert("Expiry time must be later than preparation time.");
-    return;
-  }
-
-  if (formData.cookedTime > getLocalDateTimeValue()) {
-    alert("Preparation time cannot be in the future.");
-    return;
-  }
-
-  setSubmitting(true);
-
-  try {
-    let imagePath = null;
-
-    if (image) {
-      console.log("STEP 3: Image upload started");
-      const uploadResponse = await uploadImage(image);
-      imagePath = uploadResponse.image_url;
-      console.log("STEP 4: Image upload completed");
+    try {
+      localStorage.removeItem(DONATION_DRAFT_KEY);
+    } catch (error) {
+      console.error("Could not clear saved donation draft:", error);
     }
 
-    const donationData = {
-      food_name: formData.foodName,
-      category: formData.category,
-      serves: formData.serves,
-      address: formData.address,
-      cooked_time: formData.cookedTime || null,
-      expiry_time: formData.expiryTime || null,
-      image: imagePath,
-      pickup_latitude: location.latitude,
-      pickup_longitude: location.longitude,
-    };
+    setFormData({ ...EMPTY_DONATION_FORM });
+    setImage(null);
+    setImagePreview("");
 
-    console.log("STEP 5: Calling addDonation", donationData);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
 
-    await addDonation(donationData);
+    setLocation({
+      latitude: null,
+      longitude: null,
+    });
 
-    console.log("STEP 6: Donation API completed");
+    setLocationSource(null);
+    setShowMap(false);
+    setAddressSuggestions([]);
+    setShowAddressSuggestions(false);
+    setSuggestionsLoading(false);
+  };
 
-    alert("Donation added successfully!");
-  } catch (error) {
-    console.error("Donation Error:", error);
-    alert(error?.response?.data?.detail || error?.message || "Failed to add donation.");
-  } finally {
-    setSubmitting(false);
-  }
+  // ===============================
+  // Submit Donation
+  // ===============================
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    console.log("STEP 1: Submit handler started");
+
+    if (submitting) return;
+
+    setSubmitMessage("");
+
+    if (!formData.address.trim()) {
+      alert("Please enter the pickup address.");
+      return;
+    }
+
+    if (!formData.cookedTime || !formData.expiryTime) {
+      alert("Please select both preparation and expiry times.");
+      return;
+    }
+
+    if (formData.expiryTime <= formData.cookedTime) {
+      alert("Expiry time must be later than preparation time.");
+      return;
+    }
+
+    if (formData.cookedTime > getLocalDateTimeValue()) {
+      alert("Preparation time cannot be in the future.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      let imagePath = null;
+
+      if (image) {
+        console.log("STEP 3: Image upload started");
+
+        const uploadResponse = await uploadImage(image);
+        imagePath = uploadResponse.image_url;
+
+        console.log("STEP 4: Image upload completed");
+      }
+
+      const donationData = {
+        food_name: formData.foodName,
+        category: formData.category,
+        serves: formData.serves,
+        address: formData.address,
+        cooked_time: formData.cookedTime || null,
+        expiry_time: formData.expiryTime || null,
+        image: imagePath,
+        pickup_latitude: location.latitude,
+        pickup_longitude: location.longitude,
+      };
+
+      console.log("STEP 5: Calling addDonation", donationData);
+
+      await addDonation(donationData);
+
+      console.log("STEP 6: Donation API completed");
+
+      resetDonationForm();
+      setSubmitMessage("Donation added successfully!");
+      window.alert("Success! Your donation has been added successfully.");
+
+      console.log("STEP 7: Donation form reset completed");
+    } catch (error) {
+      console.error("Donation Error:", error);
+
+      alert(
+        error?.response?.data?.detail ||
+          error?.message ||
+          "Failed to add donation."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -477,11 +521,23 @@ const handleSubmit = async (e) => {
         </p>
       </div>
 
+      {submitMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-6 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm font-semibold text-green-800 shadow-sm"
+        >
+          <span className="text-xl" aria-hidden="true">✓</span>
+          <span>{submitMessage}</span>
+        </div>
+      )}
+
       <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-8">
         <form
           onSubmit={handleSubmit}
           className="grid md:grid-cols-2 gap-6"
         >
+          {/* Food Name */}
           <div>
             <label className="block mb-2 text-sm font-medium">
               Food Name
@@ -498,6 +554,7 @@ const handleSubmit = async (e) => {
             />
           </div>
 
+          {/* Category */}
           <div>
             <label className="block mb-2 text-sm font-medium">
               Category
@@ -520,6 +577,7 @@ const handleSubmit = async (e) => {
             </select>
           </div>
 
+          {/* Serves */}
           <div>
             <label className="block mb-2 text-sm font-medium">
               Serves
@@ -541,6 +599,7 @@ const handleSubmit = async (e) => {
             </p>
           </div>
 
+          {/* Preparation Date and Time */}
           <div>
             <label className="block mb-2 text-sm font-medium">
               Preparation Date &amp; Time
@@ -562,6 +621,7 @@ const handleSubmit = async (e) => {
             </p>
           </div>
 
+          {/* Expiry Date and Time */}
           <div>
             <label className="block mb-2 text-sm font-medium">
               Expiry Date &amp; Time
@@ -579,16 +639,19 @@ const handleSubmit = async (e) => {
             />
 
             <p className="mt-2 text-xs text-gray-500">
-              Select when this food should no longer be available. It must be later than the preparation time.
+              Select when this food should no longer be available.
+              It must be later than the preparation time.
             </p>
           </div>
 
           <div className="md:col-span-2 -mt-3">
             <p className="text-xs text-gray-500">
-              Date and time are based on your device's local time (IST when your device is set to India).
+              Date and time are based on your device's local time
+              (IST when your device is set to India).
             </p>
           </div>
 
+          {/* Pickup Address */}
           <div className="md:col-span-2">
             <label className="block mb-2 text-sm font-medium">
               Pickup Address
@@ -633,7 +696,8 @@ const handleSubmit = async (e) => {
                     {!suggestionsLoading &&
                       addressSuggestions.length === 0 && (
                         <p className="px-4 py-3 text-xs text-gray-500">
-                          No matching locations found. Try adding the town or district.
+                          No matching locations found. Try adding
+                          the town or district.
                         </p>
                       )}
 
@@ -671,18 +735,21 @@ const handleSubmit = async (e) => {
             </div>
 
             <p className="mt-2 text-xs text-gray-500">
-              This is the address receivers will see. Type at least 3
-              characters and select a suggestion to attach its coordinates.
+              This is the address receivers will see. Type at least
+              3 characters and select a suggestion to attach its
+              coordinates.
             </p>
           </div>
 
+          {/* Pickup Location */}
           <div className="md:col-span-2">
             <label className="block mb-2 text-sm font-medium">
               Pickup Location
             </label>
 
             <p className="text-xs text-gray-500 mb-3">
-              You can enter the address manually. Current location is optional.
+              You can enter the address manually. Current location
+              is optional.
             </p>
 
             <div className="flex flex-wrap gap-3">
@@ -713,11 +780,14 @@ const handleSubmit = async (e) => {
                 )}
             </div>
 
+            {/* Location Status */}
             {location.latitude !== null &&
               location.longitude !== null && (
                 <div className="mt-4 p-4 rounded-xl border border-green-200 bg-green-50">
                   <div className="flex items-start gap-3">
-                    <div className="text-green-600 text-xl">✓</div>
+                    <div className="text-green-600 text-xl">
+                      ✓
+                    </div>
 
                     <div>
                       <p className="text-sm font-medium text-green-800">
@@ -736,6 +806,7 @@ const handleSubmit = async (e) => {
                 </div>
               )}
 
+            {/* Optional Map */}
             {showMap &&
               location.latitude !== null &&
               location.longitude !== null && (
@@ -752,12 +823,14 @@ const handleSubmit = async (e) => {
               )}
           </div>
 
+          {/* Upload Food Image */}
           <div className="md:col-span-2">
             <label className="block mb-2 text-sm font-medium">
               Upload Food Image
             </label>
 
             <input
+              ref={fileInputRef}
               type="file"
               accept="image/*"
               onChange={handleImageChange}
@@ -775,6 +848,7 @@ const handleSubmit = async (e) => {
             )}
           </div>
 
+          {/* Additional Notes */}
           <div className="md:col-span-2">
             <label className="block mb-2 text-sm font-medium">
               Additional Notes
@@ -790,16 +864,8 @@ const handleSubmit = async (e) => {
             />
           </div>
 
+          {/* Submit */}
           <div className="md:col-span-2">
-            {submitMessage && (
-              <div
-                role="status"
-                className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800"
-              >
-                {submitMessage}
-              </div>
-            )}
-
             <button
               type="submit"
               disabled={submitting}
@@ -809,7 +875,9 @@ const handleSubmit = async (e) => {
                   : "bg-green-700 hover:bg-green-800"
               }`}
             >
-              {submitting ? "Submitting Donation..." : "Submit Donation"}
+              {submitting
+                ? "Submitting Donation..."
+                : "Submit Donation"}
             </button>
           </div>
         </form>
