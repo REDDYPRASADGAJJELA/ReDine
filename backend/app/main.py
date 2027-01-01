@@ -145,13 +145,17 @@ def home():
 # =====================================
 @fastapi_app.get("/test-db")
 def test_database():
-
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
+
+        total_locations = conn.execute(
+            text("SELECT COUNT(*) FROM locations")
+        ).scalar()
 
     return {
         "status": "success",
         "message": "Database Connected Successfully",
+        "total_locations": total_locations
     }
 
 
